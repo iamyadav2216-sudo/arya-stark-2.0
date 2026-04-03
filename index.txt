@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Shadow Catcher PC</title>
+
+<style>
+body {
+    margin: 0;
+    background: black;
+    color: white;
+    font-family: Consolas, monospace;
+    text-align: center;
+    overflow: hidden;
+    cursor: none;
+}
+
+h1 {
+    margin: 5px;
+}
+
+#gameArea {
+    width: 100vw;
+    height: 85vh;
+    position: relative;
+    background: radial-gradient(circle, #111, #000);
+}
+
+.shadow {
+    width: 50px;
+    height: 50px;
+    background: cyan;
+    position: absolute;
+    border-radius: 50%;
+    box-shadow: 0 0 20px cyan;
+}
+
+#ui {
+    padding: 10px;
+}
+
+#cursor {
+    width: 20px;
+    height: 20px;
+    border: 2px solid white;
+    border-radius: 50%;
+    position: absolute;
+    pointer-events: none;
+    transform: translate(-50%, -50%);
+}
+</style>
+</head>
+
+<body>
+
+<h1>🖥️ Shadow Catcher: PC Mode</h1>
+
+<div id="ui">
+Score: <span id="score">0</span> |
+Time: <span id="time">30</span> |
+Status: <span id="status">Press SPACE</span>
+</div>
+
+<div id="gameArea"></div>
+<div id="cursor"></div>
+
+<script>
+let score = 0;
+let time = 30;
+let running = false;
+let paused = false;
+let shadowX = 0;
+let shadowY = 0;
+
+const gameArea = document.getElementById("gameArea");
+const cursor = document.getElementById("cursor");
+
+document.addEventListener("mousemove", e => {
+    cursor.style.left = e.clientX + "px";
+    cursor.style.top = e.clientY + "px";
+});
+
+// KEYBOARD CONTROLS
+document.addEventListener("keydown", e => {
+    if (e.code === "Space" && !running) {
+        startGame();
+    }
+    if (e.code === "Escape") {
+        running = false;
+        document.getElementById("status").innerText = "Exited";
+    }
+    if (e.code === "KeyP" && running) {
+        paused = !paused;
+        document.getElementById("status").innerText = paused ? "Paused" : "Running";
+    }
+});
+
+function startGame() {
+    score = 0;
+    time = 30;
+    running = true;
+    paused = false;
+
+    document.getElementById("status").innerText = "Running";
+
+    spawn();
+    countdown();
+
+    // FULLSCREEN
+    document.documentElement.requestFullscreen();
+}
+
+function spawn() {
+    if (!running) return;
+    if (paused) {
+        setTimeout(spawn, 200);
+        return;
+    }
+
+    gameArea.innerHTML = "";
+
+    let s = document.createElement("div");
+    s.classList.add("shadow");
+
+    shadowX = Math.random() * (window.innerWidth - 50);
+    shadowY = Math.random() * (window.innerHeight - 150);
+
+    s.style.left = shadowX + "px";
+    s.style.top = shadowY + "px";
+
+    gameArea.appendChild(s);
+
+    setTimeout(() => {
+        gameArea.innerHTML = "";
+    }, 600);
+
+    setTimeout(spawn, 800);
+}
+
+gameArea.addEventListener("click", e => {
+    if (!running || paused) return;
+
+    let dx = e.clientX - shadowX;
+    let dy = e.clientY - shadowY;
+    let dist = Math.sqrt(dx*dx + dy*dy);
+
+    if (dist < 40) {
+        score++;
+    } else {
+        score--;
+    }
+
+    document.getElementById("score").innerText = score;
+});
+
+function countdown() {
+    let timer = setInterval(() => {
+        if (!running) {
+            clearInterval(timer);
+            return;
+        }
+
+        if (!paused) {
+            time--;
+            document.getElementById("time").innerText = time;
+        }
+
+        if (time <= 0) {
+            running = false;
+            document.getElementById("status").innerText = "Game Over";
+            alert("Game Over! Score: " + score);
+            clearInterval(timer);
+        }
+    }, 1000);
+}
+</script>
+
+</body>
+</html>
